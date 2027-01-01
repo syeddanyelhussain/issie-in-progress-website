@@ -1,0 +1,71 @@
+name: Deploy to GitHub Pages
+
+run-name: Deployed by @${{ github.actor }}
+
+on:
+  push:
+    branches:
+      - feature/*
+      
+  pull_request:
+    branches:
+      - main
+      
+  workflow_dispatch:
+  
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+  
+jobs:
+  setup_node:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+  
+  html_lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run HTML Linter
+        run: npx htmlhint "**/*.html"
+        
+  css_lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run CSS Linter
+        run: npx stylelint "**/*.css"
+
+  javascript_lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run JavaScript Linter
+        run: npx eslint .
+  
+  deploy:
+    needs:
+      - css_lint
+      - html_lint
+      - javascript_lint
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # Upload entire repository
+          path: '.'
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
