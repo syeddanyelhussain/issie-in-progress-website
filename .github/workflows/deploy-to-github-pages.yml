@@ -52,7 +52,18 @@ jobs:
         
       - name: Run JavaScript Linter
         run: npx eslint .
-  
+        
+  lint_result:
+    name: Lint Result
+    needs: lint
+    if: ${{ always() }}
+    runs-on:  ubuntu-latest
+
+    steps:
+      - name: Check lint results
+        if: ${{ needs.lint.result != 'success' }}
+        run: exit 1
+      
   deploy:
     needs: lint
     if: github.ref == 'refs/heads/main'
